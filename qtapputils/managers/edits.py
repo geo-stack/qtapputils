@@ -201,3 +201,93 @@ class CommandEditController(QObject):
         """Clear all edits from the undo and redo stacks."""
         self.undo_stack.clear()
         self.redo_stack.clear()
+
+
+if __name__ == '__main__':
+    import sys
+    from qtpy.QtWidgets import (
+        QWidget, QListWidget, QLineEdit, QPushButton, QGridLayout)
+    from qtapputils.qthelpers import create_qapplication
+
+    class AddItemEdit(EditCommand):
+        """An edit command that adds an item at the end of a list."""
+
+        def undo(self):
+            listwidget = self.receiver.listwidget
+            listwidget.takeItem(listwidget.count() - 1)
+
+    class RemoveItemEdit(EditCommand):
+        """An edit command that removes an item from a list."""
+
+        def __post_init__(self):
+            # Store the text of the item before it is removed, so that the
+            # item can be restored on undo.
+            self.text = self.receiver.listwidget.item(
+                self.kwargs['row']).text()
+
+        def undo(self):
+            self.receiver.listwidget.insertItem(self.kwargs['row'], self.text)
+
+    class ItemListWidget(QWidget):
+        def __init__(self):
+            super().__init__()
+
+            # Because this widget has an 'edits_controller', the methods
+            # decorated with 'editmethod' are executed with it, so that
+            # they can be undone and redone.
+            self.edits_controller = CommandEditController(undo_limit=10)
+            self.edits_controller.sig_stack_count_changed.connect(
+                self._update_undo_redo_buttons)
+
+            self.listwidget = QListWidget()
+            self.lineedit = QLineEdit()
+
+            add_btn = QPushButton('Add')
+            add_btn.clicked.connect(
+                lambda: self.add_item(self.lineedit.text()))
+            remove_btn = QPushButton('Remove')
+            remove_btn.clicked.connect(self._remove_current_item)
+
+            self.undo_btn = QPushButton('Undo')
+            self.undo_btn.clicked.connect(
+                lambda: self.edits_controller.undo())
+            self.redo_btn = QPushButton('Redo')
+            self.redo_btn.clicked.connect(
+                lambda: self.edits_controller.redo())
+            self._update_undo_redo_buttons(0, 0)
+
+            layout = QGridLayout(self)
+            layout.addWidget(self.lineedit, 0, 0, 1, 2)
+            layout.addWidget(add_btn, 1, 0)
+            layout.addWidget(remove_btn, 1, 1)
+            layout.addWidget(self.listwidget, 2, 0, 1, 2)
+            layout.addWidget(self.undo_btn, 3, 0)
+            layout.addWidget(self.redo_btn, 3, 1)
+
+        def _update_undo_redo_buttons(self, undo_count, redo_count):
+            self.undo_btn.setEnabled(undo_count > 0)
+            self.redo_btn.setEnabled(redo_count > 0)
+
+        def _remove_current_item(self):
+            row = self.listwidget.currentRow()
+            if row >= 0:
+                self.remove_item(row)
+
+        @editmethod(AddItemEdit)
+        def add_item(self, text: str):
+            self.listwidget.addItem(text)
+
+        @editmethod(RemoveItemEdit)
+        def remove_item(self, row: int):
+            self.listwidget.takeItem(row)
+
+    app = create_qapplication()
+
+    widget = ItemListWidget()
+    for text in ['Item 1', 'Item 2', 'Item 3']:
+        # Call the undecorated method, so that these initial items are not
+        # tracked by the edits controller.
+        ItemListWidget.add_item.__tracked__(widget, text)
+    widget.show()
+
+    sys.exit(app.exec_())
