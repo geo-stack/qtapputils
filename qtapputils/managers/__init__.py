@@ -15,6 +15,8 @@ if TYPE_CHECKING:
     from .shortcuts import (
         ShortcutManager, TitleSyncTranslator, ToolTipSyncTranslator,
         ActionMenuSyncTranslator)
+    from .edits import (
+        editmethod, EditCommand, stackmethod, CommandEditController)
 else:
     # Module-level exports for explicit __all__.
     __all__ = [
@@ -26,6 +28,10 @@ else:
         'TitleSyncTranslator',
         'ToolTipSyncTranslator',
         'ActionMenuSyncTranslator',
+        'editmethod',
+        'EditCommand',
+        'stackmethod',
+        'CommandEditController',
         ]
 
     # Lazy import mapping.
@@ -37,7 +43,11 @@ else:
         'ShortcutManager': 'qtapputils.managers.shortcuts',
         'TitleSyncTranslator': 'qtapputils.managers.shortcuts',
         'ToolTipSyncTranslator': 'qtapputils.managers.shortcuts',
-        'ActionMenuSyncTranslator': 'qtapputils.managers.shortcuts'
+        'ActionMenuSyncTranslator': 'qtapputils.managers.shortcuts',
+        'editmethod': 'qtapputils.managers.edits',
+        'EditCommand': 'qtapputils.managers.edits',
+        'stackmethod': 'qtapputils.managers.edits',
+        'CommandEditController': 'qtapputils.managers.edits',
         }
 
     def __getattr__(name):
