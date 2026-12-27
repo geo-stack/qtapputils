@@ -17,11 +17,13 @@ import os.path as osp
 
 # ---- Third party imports
 import pytest
+import qtawesome as qta
 from qtpy.QtGui import QImage, QIcon
 
 # ---- Local imports
 from qtapputils.colors import RED, YELLOW
 from qtapputils.icons import IconManager
+from qtapputils.testing import icons_are_equal
 
 
 # =============================================================================
@@ -75,6 +77,26 @@ def test_get_qta_icons(qtbot, tmp_path):
     expected_home_img = osp.join(
         osp.dirname(__file__), 'red_save_icon.tiff')
     assert QImage(expected_home_img) == icon.pixmap(48).toImage()
+
+
+@pytest.mark.parametrize('color, expected_color', [
+    ('gold', '#FFD700'),
+    (None, YELLOW),
+    ])
+@pytest.mark.parametrize('overlay', [{}, {'color': RED}])
+def test_multiglyph_icon_color(qtbot, color, expected_color, overlay):
+    """Only glyphs without their own color inherit the icon color."""
+    glyphs = ('mdi.numeric-2', 'mdi.color-helper')
+    options = [{'scale_factor': 1.2, 'offset': (0, -0.12)},
+               {'scale_factor': 0.85, 'offset': (0, 0.02), **overlay}]
+    qta_icons = {'num_2': [glyphs, {'options': options}]}
+    IM = IconManager(qta_icons, default_color=YELLOW)
+
+    expected = qta.icon(*glyphs, options=[
+        {'color': expected_color, **option} for option in options])
+    icon = IM.get_icon('num_2', color=color)
+    assert icons_are_equal(icon, expected)
+    assert 'color' not in options[0]
 
 
 def test_get_local_icons(qtbot, tmp_path):
