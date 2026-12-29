@@ -80,20 +80,35 @@ class IconManager:
                 args = deepcopy(self._qta_icons[name][0])
                 kwargs = {}
 
+            if isinstance(color, str):
+                color = CSS4_COLORS.get(color, color)
+
             if len(args) > 1:
-                # For icon made of multiple icons, you need to setup
-                # to color in the 'qta_icons' dictionary directly.
+                glyph_color = (
+                    color if color is not None else
+                    kwargs.get('color', self._default_color)
+                    )
+                if isinstance(glyph_color, str):
+                    glyph_color = CSS4_COLORS.get(glyph_color, glyph_color)
+                options = kwargs.setdefault('options', [{} for _ in args])
+                for option in options:
+                    if 'color' not in option:
+                        option['color'] = glyph_color
+                    elif isinstance(option['color'], str):
+                        option['color'] = CSS4_COLORS.get(
+                            option['color'], option['color'])
                 return qta.icon(*args, **kwargs)
 
             if color is not None:
                 # The color passed as argument always supersede the color
                 # define in the 'qta_icons' dictionary.
-                if color in CSS4_COLORS:
-                    kwargs['color'] = CSS4_COLORS[color]
-                else:
-                    kwargs['color'] = color
+                kwargs['color'] = color
             elif color is None and 'color' not in kwargs:
-                kwargs['color'] = self._default_color
+                default_color = self._default_color
+                if isinstance(default_color, str):
+                    default_color = CSS4_COLORS.get(
+                        default_color, default_color)
+                kwargs['color'] = default_color
             return qta.icon(*args, **kwargs)
         elif name in self._local_icons:
             return QIcon(self._local_icons[name])
